@@ -1,0 +1,82 @@
+name: Predictive Maintenance Pipeline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-training-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  register-dataset:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pandas==2.2.3
+      - run: python model_building/data_register.py
+
+  data-preparation:
+    needs: register-dataset
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - run: python model_building/prep.py
+      - name: Upload train and test splits
+        uses: actions/upload-artifact@v4
+        with:
+          name: processed-data
+          path: processed-data.zip
+          if-no-files-found: error
+
+  model-training:
+    needs: data-preparation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - name: Download prepared data
+        uses: actions/download-artifact@v4
+        with:
+          name: processed-data
+      - run: python model_building/train.py
+      - name: Upload model and training evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-training-evidence
+          if-no-files-found: error
+          path: |
+            deployment/best_engine_model.joblib
+            model_building/tuning_trials.csv
+            model_building/test_metrics.csv
+            model_building/confusion_matrix.png
+      - name: Commit trained model to main
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deployment/best_engine_model.joblib
+          if git diff --cached --quiet; then
+            echo "The trained model is unchanged."
+          else
+            git commit -m "Update trained engine model [skip ci]"
+            git push origin HEAD:main
+          fi
