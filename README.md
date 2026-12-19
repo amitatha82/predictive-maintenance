@@ -1,4 +1,4 @@
-# Predictive Maintenance of Engines (MLOps)
+# Predictive Maintenance of Engines (Capstone)
 
 Predicts which engine sensor records to flag for review during a supervised inspection pilot, optimizing maintenance schedules and preventing failures.
 
