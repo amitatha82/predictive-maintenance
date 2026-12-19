@@ -1,9 +1,0 @@
-__pycache__/
-*.pyc
-mlflow.db
-mlruns/
-.ipynb_checkpoints/
-
-.venv/
-mlflow.db-*
-/registered-data/
