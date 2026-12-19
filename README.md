@@ -24,4 +24,4 @@ predictive-maintenance/
 3. **Model Training** – tune XGBoost, evaluate on held-out data, and commit the best model back to the repo.
 
 ## App
-Deployed with Streamlit Community Cloud from `deployment/app.py` (Python 3.12). Enter engine sensor parameters to get an instant inspection recommendation.
+Deployed with Streamlit Community Cloud from `deployment/app.py` (Python 3.11). Enter engine sensor parameters to get an instant inspection recommendation.
